@@ -14,7 +14,7 @@ const leadInputSchema = z.object({
   studentName: cleanText(120),
   program: z.enum(PROGRAMS),
   grade: cleanText(30),
-  activities: z.array(z.enum(ACTIVITIES)).min(1).max(ACTIVITIES.length),
+  activities: z.array(z.enum(ACTIVITIES)).length(1),
   timeSlots: z.array(z.enum(TIME_SLOTS)).min(1).max(TIME_SLOTS.length),
   consent: z.literal(true),
   locale: z.enum(["vi", "en"]).default("vi")
@@ -25,7 +25,7 @@ const adminPatchSchema = z.object({
   phone_raw: z.string().trim().min(9).max(18).optional(),
   student_name: cleanText(120).optional(),
   grade: cleanText(60).optional(),
-  activities: z.array(z.enum(ACTIVITIES)).min(1).max(ACTIVITIES.length).optional(),
+  activities: z.array(z.enum(ACTIVITIES)).length(1).optional(),
   time_slots: z.array(z.enum(TIME_SLOTS)).min(1).max(TIME_SLOTS.length).optional(),
   status: z.enum(STATUSES).optional(),
   notes: z.string().trim().max(5000).optional(),
