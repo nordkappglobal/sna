@@ -40,7 +40,7 @@ export function renderRoboticsContent(lang, t) {
         <p class="robotics-exercise"><strong>${t("Ví dụ thực hành", "Example activity")}</strong><br>${t(exercise, exercise)}</p></div>
       </article>`;
     }).join("")}</div>
-    <section class="robotics-demos">
+    <section class="robotics-demos" id="robotics-equipment">
       <h2>${t("Nhìn gần cách con lập trình robot", "A closer look at how students program robots")}</h2>
       <div class="robotics-kits">
         ${[

@@ -1,9 +1,11 @@
 import { courses, coursePath } from "./courses.mjs";
+import { activities } from "./scripts/activity-content.mjs";
 
 document.documentElement.classList.add("js");
 
 const content = {
   vi: {
+    practicePreview: "Con sẽ thực hành", galleryTitle: "Xem học cụ Robotics STEM", galleryWeDo: "LEGO WeDo · Lập trình bằng khối lệnh", galleryAikiro: "AIKIRO · Dùng bút và thẻ lệnh", galleryRogic: "Robo Kit · Lập trình với Rogic", galleryPython: "AI Robo Kit · Điều khiển bằng Python", galleryCredit: "Ảnh trích từ catalogue giảng dạy.",
     privacyTitle: "Chính sách bảo mật", privacyText: "Thông tin trong form dùng để tiếp nhận đăng ký, liên hệ tư vấn và quản lý việc xếp lớp. Phụ huynh có thể yêu cầu chỉnh sửa thông tin hoặc rút lại sự đồng ý qua hotline của chương trình.",
     stemFeatureTitle: "Từ bộ linh kiện đến robot biết di chuyển", stemFeatureText: "Con bắt đầu bằng việc ghép các bộ phận, đặt lệnh và quan sát robot hoạt động. Ở cấp độ cao hơn, con dùng cảm biến và thử các bài toán lập trình.",
     skip: "Bỏ qua đến nội dung chính", demoBadge: "THÔNG TIN ĐANG CẬP NHẬT", demoNote: "Lịch học, học phí và một số thông tin chương trình sẽ được cập nhật sau khi có xác nhận chính thức.", openMenu: "Mở menu", partnerLabel: "Phối hợp triển khai",
@@ -27,6 +29,7 @@ const content = {
     courseAge: "Độ tuổi", courseDuration: "Thời lượng khóa", courseOutcome: "Đầu ra trọng điểm", coursePrice: "Học phí/HS/buổi", courseInterest: "Đăng ký trải nghiệm", categorySports: "Thể thao", categoryMartial: "Võ thuật", categoryArts: "Nghệ thuật biểu diễn"
   },
   en: {
+    practicePreview: "What students practise", galleryTitle: "Explore the STEM Robotics kits", galleryWeDo: "LEGO WeDo · Coding blocks", galleryAikiro: "AIKIRO · Coding pen and command cards", galleryRogic: "Robo Kit · Programming with Rogic", galleryPython: "AI Robo Kit · Robot control with Python", galleryCredit: "Images from the teaching catalogue.",
     privacyTitle: "Privacy notice", privacyText: "We use the information in this form to process your request, contact you and organise class placement. To correct your information or withdraw consent, please contact the program hotline.",
     stemFeatureTitle: "From a kit of parts to a moving robot", stemFeatureText: "Students start by assembling parts, writing commands and watching the robot respond. At higher levels they use sensors and tackle coding challenges.",
     skip: "Skip to main content", demoBadge: "INFORMATION BEING UPDATED", demoNote: "Schedules, fees and selected program details will be updated after official confirmation.", openMenu: "Open menu", partnerLabel: "In collaboration with",
@@ -107,7 +110,7 @@ function applyLanguage(lang) {
     button.setAttribute("aria-pressed", String(active));
   });
   document.querySelectorAll("[data-i18n='heroTitle']").forEach((element) => { element.innerHTML = content[lang].heroTitle; });
-  document.querySelectorAll("[data-stem-link]").forEach(link => { link.href = coursePath("robotics", lang); });
+  document.querySelectorAll("[data-stem-link]").forEach(link => { link.href = coursePath("robotics", lang) + (link.closest(".stem-gallery") ? "#robotics-equipment" : ""); });
   renderCourses();
   renderCourseOptions();
   renderFaqs();
@@ -124,13 +127,16 @@ function renderCourses() {
     const age = currentLang === "vi" ? course.ageVi : course.ageEn;
     const duration = currentLang === "vi" ? course.durationVi : course.durationEn;
     const outcome = currentLang === "vi" ? course.outcomeVi : course.outcomeEn;
+    const practice = course.id === "robotics"
+      ? currentLang === "vi" ? ["Lắp ráp mô hình robot", "Lập trình bằng thẻ hoặc khối lệnh", "Chạy thử và chỉnh sửa"] : ["Build a robot model", "Program with cards or coding blocks", "Test and refine"]
+      : activities[course.id][currentLang].practice.map(([title]) => title);
     const imageAlt = currentLang === "vi"
       ? `${name} – hoạt động dành cho học sinh`
       : `${name} – student activity`;
     const visual = course.image
       ? `<div class="course-visual"><img src="${course.image}" alt="${imageAlt}" loading="lazy" width="600" height="400"></div>`
       : `<div class="course-visual placeholder"><span class="placeholder-mark">${course.icon}</span></div>`;
-    return `<article class="course-card" data-group="${course.group}" ${activeFilter !== "all" && activeFilter !== course.group ? "hidden" : ""}>${visual}<div class="course-body"><span class="course-category">${categoryLabel(course.group)}</span><h3>${name}</h3><div class="course-meta"><span><b>${text("courseAge")}</b>${age}</span><span><b>${text("courseDuration")}</b>${duration}</span></div><div class="course-outcome"><small>${text("courseOutcome")}</small><p>${outcome}</p></div><div class="course-price"><a class="button button-ghost course-detail-link" href="${coursePath(course.id, currentLang)}">${currentLang === "vi" ? "Xem chi tiết" : "View details"}</a><button type="button" class="select-course" data-course="${course.id}">${text("courseInterest")}</button></div></div></article>`;
+    return `<article class="course-card" data-group="${course.group}" ${activeFilter !== "all" && activeFilter !== course.group ? "hidden" : ""}>${visual}<div class="course-body"><span class="course-category">${categoryLabel(course.group)}</span><h3><a href="${coursePath(course.id, currentLang)}">${name}</a></h3><div class="course-meta"><span><b>${text("courseAge")}</b>${age}</span><span><b>${text("courseDuration")}</b>${duration}</span></div><div class="course-outcome"><small>${text("courseOutcome")}</small><p>${outcome}</p></div><div class="course-practice"><h4>${text("practicePreview")}</h4><ul>${practice.map(item => `<li>${item}</li>`).join("")}</ul></div><div class="course-price"><a class="button button-ghost course-detail-link" href="${coursePath(course.id, currentLang)}">${currentLang === "vi" ? "Xem chi tiết" : "View details"}</a><button type="button" class="select-course" data-course="${course.id}">${text("courseInterest")}</button></div></div></article>`;
   }).join("");
   grid.querySelectorAll(".select-course").forEach((button) => button.addEventListener("click", () => preselectCourse(button.dataset.course)));
   queueMicrotask(initReveals);

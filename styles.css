@@ -518,3 +518,16 @@ legend small { color: var(--muted); font-weight: 500; }
 .course-detail-link{color:#780129;border:1px solid #780129;min-height:auto;padding:.6rem .85rem;font-size:.9rem}
 .course-price{flex-wrap:wrap;gap:.65rem}
 @media(max-width:700px){.stem-feature{grid-template-columns:1fr}}
+
+.stem-gallery{padding-bottom:clamp(1.4rem,4vw,3rem)}
+.stem-gallery h2{margin:0 0 1rem;font-size:clamp(1.4rem,3vw,2.25rem)}
+.stem-gallery-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.55rem,2vw,1rem)}
+.stem-gallery-grid a{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:14px;text-decoration:none;background:#fff}
+.stem-gallery-grid img{width:100%;aspect-ratio:3/2;object-fit:contain;background:#f7f5ee}
+.stem-gallery-grid span{padding:.75rem;font-size:.87rem;font-weight:730;color:#780129}
+.stem-gallery p{margin:.6rem 0 0;font-size:.85rem;color:var(--muted)}
+.course-body h3 a{color:inherit;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.course-practice{background:#f6f2ee;border-radius:12px;margin:0 0 1rem;padding:.7rem .9rem}
+.course-practice h4{margin:0;color:#780129;font-size:.87rem}
+.course-practice ul{margin:.35rem 0 0;padding-left:1.1rem;font-size:.87rem}
+@media(max-width:700px){.stem-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
