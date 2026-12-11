@@ -40,7 +40,21 @@ export function renderRoboticsContent(lang, t) {
         <p class="robotics-exercise"><strong>${t("Ví dụ thực hành", "Example activity")}</strong><br>${t(exercise, exercise)}</p></div>
       </article>`;
     }).join("")}</div>
-    <p class="robotics-source">${t("Hình ảnh thực hành trích từ catalogue bộ học cụ.", "Activity photos are from the equipment catalogue.")}</p>
+    <section class="robotics-demos">
+      <h2>${t("Nhìn gần cách con lập trình robot", "A closer look at how students program robots")}</h2>
+      <div class="robotics-kits">
+        ${[
+          ["wedo-coding", "LEGO WeDo: dùng khối lệnh trên máy tính bảng để điều khiển mô hình.", "LEGO WeDo: control a model with coding blocks on a tablet."],
+          ["aikiro-cards", "AIKIRO: dùng bút lập trình và thẻ lệnh.", "AIKIRO: use a coding pen and command cards."],
+          ["rogic-demo", "Robo Kit: dùng giao diện Rogic để lập trình mô hình có động cơ và cảm biến.", "Robo Kit: use Rogic to program a model with motors and sensors."],
+          ["python-demo", "AI Robo Kit: viết mã Python để điều khiển phần cứng.", "AI Robo Kit: write Python code to control the hardware."]
+        ].map(([image, vi, en]) => `<figure>
+          <img src="/assets/courses/robotics/${image}.webp" alt="" loading="lazy" decoding="async" width="840" height="420">
+          <figcaption>${t(vi, en)}</figcaption>
+        </figure>`).join("")}
+      </div>
+    </section>
+    <p class="robotics-source">${t("Hình ảnh thực hành và học cụ trích từ catalogue giảng dạy Robotics STEM.", "Activity and equipment images are from the STEM Robotics teaching catalogue.")}</p>
     <section class="robotics-faq" aria-labelledby="robotics-faq-title">
       <h2 id="robotics-faq-title">${t("Phụ huynh thường hỏi", "Frequently asked questions")}</h2>
       <details><summary>${t("Con chưa từng lập trình có học được không?", "Can my child start without coding experience?")}</summary><p>${t("Có lộ trình nhập môn bằng khối lệnh hoặc bút và thẻ mã. Khi tư vấn, phụ huynh có thể cho biết độ tuổi và những gì con đã học để chọn lớp phù hợp.", "Beginner pathways use coding blocks or a pen and command cards. Tell our team your child’s age and what they have tried so far, and we can help find a suitable class.")}</p></details>

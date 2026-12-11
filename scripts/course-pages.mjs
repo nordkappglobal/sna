@@ -1,33 +1,8 @@
 import { courses, coursePath } from "../courses.mjs";
 import { renderRoboticsContent } from "./robotics-content.mjs";
+import { renderActivityContent } from "./activity-content.mjs";
 
 const site = "https://snamarianapolis.nvhthanhthieunhidongnai.com";
-const lessons = {
-  football: [
-    ["Làm quen với bóng", "Tập dẫn, dừng và sút bóng ở cự ly phù hợp.", "Build ball control", "Practise dribbling, stopping and shooting at a manageable distance."],
-    ["Phối hợp với đồng đội", "Tập chuyền bóng, di chuyển hỗ trợ và áp dụng luật qua trận đấu nhỏ.", "Play as a team", "Practise passing, moving into space and applying the rules in small-sided games."]
-  ],
-  basketball: [
-    ["Kiểm soát bóng", "Tập dẫn bóng, chuyền và bắt bóng khi đứng yên rồi khi di chuyển.", "Handle the ball", "Practise dribbling, passing and catching, first in place and then on the move."],
-    ["Tập lên rổ và phòng thủ", "Rèn bước chân lên rổ, tư thế phòng thủ và áp dụng trong các tình huống thi đấu.", "Try layups and defence", "Work on layup footwork and defensive stance, then apply them in game situations."]
-  ],
-  dance: [
-    ["Bắt nhịp với âm nhạc", "Làm quen với nhịp, động tác cơ bản và cách nối từng đoạn nhảy.", "Find the beat", "Explore rhythm, basic moves and how to link them into a short sequence."],
-    ["Hoàn thành bài nhảy nhóm", "Tập giữ đội hình, phối hợp động tác và biểu diễn bài nhảy cuối khóa.", "Perform as a group", "Practise formations and timing before sharing a group performance at the end of the course."]
-  ],
-  vovinam: [
-    ["Làm quen với võ Việt", "Tập chào, tư thế và các động tác cơ bản theo hướng dẫn của huấn luyện viên.", "Get to know Vietnamese martial arts", "Learn class etiquette, basic stances and movements with a coach."],
-    ["Tự vệ và té ngã an toàn", "Tập phản xạ, giữ thăng bằng và những kỹ thuật tự vệ phù hợp với trình độ.", "Practise self-defence and safe falling", "Develop balance and reactions through level-appropriate self-defence drills."]
-  ],
-  taekwondo: [
-    ["Tư thế và đòn chân", "Rèn thăng bằng, cách di chuyển và các đòn chân cơ bản.", "Stances and kicks", "Develop balance and footwork while practising basic kicks."],
-    ["Quyền và đối kháng có hướng dẫn", "Tập bài quyền và làm quen với các bài đối kháng phù hợp với cấp độ.", "Forms and guided sparring", "Practise poomsae and try sparring drills suited to the student’s level."]
-  ],
-  karate: [
-    ["Kỹ thuật nền tảng", "Tập tư thế, đòn tay và đòn chân trong các bài Kihon.", "Build the foundations", "Practise stances, hand techniques and kicks through Kihon drills."],
-    ["Hiểu cách vận dụng động tác", "Tìm hiểu Bunkai để biết từng động tác trong bài quyền dùng trong tình huống nào.", "Apply the movements", "Explore Bunkai to understand how movements from kata can be applied."]
-  ]
-};
 
 function escape(value) {
   return String(value).replace(/[&<>"']/g, token => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[token]);
@@ -54,7 +29,7 @@ export function renderCoursePage(course, lang) {
 <link rel="alternate" hreflang="en" href="${site + coursePath(course.id, "en")}">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${outcome}">
 <meta property="og:url" content="${site + path}"><meta property="og:image" content="${site + course.image}">
-<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/course-page.css?v=20261211b">
+<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/course-page.css?v=20261211c">
 </head>
 <body class="detail-page">
 <header class="detail-nav"><div class="detail-shell">
@@ -76,9 +51,7 @@ export function renderCoursePage(course, lang) {
       <div><span>${t("Thời lượng khóa", "Course duration")}</span><strong>${t(course.durationVi, course.durationEn)}</strong></div>
       <div><span>${t("Học phí khóa học", "Course tuition")}</span><strong>${course.price ? course.price + t(" / buổi", " / session") : t("Tư vấn xác nhận", "Confirm with our team")}</strong></div>
     </div>
-    ${course.id === "robotics" ? renderRoboticsContent(lang, t) : `
-      <h2>${t("Con sẽ học gì?", "What will students learn?")}</h2>
-      <div class="detail-lessons">${lessons[course.id].map(([titleVi, descVi, titleEn, descEn]) => `<article><h3>${t(titleVi, titleEn)}</h3><p>${t(descVi, descEn)}</p></article>`).join("")}</div>`}
+    ${course.id === "robotics" ? renderRoboticsContent(lang, t) : renderActivityContent(course.id, lang, t)}
   </section>
   <section class="detail-shell detail-final"><div><h2>${action}</h2><p>${note}</p></div><a class="detail-cta" href="${register}">${action} <span aria-hidden="true">→</span></a></section>
 </main>
