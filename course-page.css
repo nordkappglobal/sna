@@ -29,4 +29,19 @@ a{color:inherit}
 .detail-final{background:#7c0b2d;color:white;border-radius:14px;padding:clamp(1rem,5vw,2.5rem)}
 .detail-final p{margin:.3rem 0}
 .detail-footer{padding:2rem 0;font-size:.9rem}
+.robotics-intro{max-width:66ch;margin:0 0 1.4rem}
+.robotics-process{margin-bottom:clamp(2.4rem,6vw,4rem)}
+.robotics-kits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.9rem,3vw,1.5rem)}
+.robotics-kit{overflow:hidden;border-radius:18px;border:1px solid #e8ded1;background:white}
+.robotics-kit img{display:block;width:100%;height:auto;aspect-ratio:5/3;object-fit:cover;background:#f2eee7}
+.robotics-kit>div{padding:clamp(1rem,3vw,1.6rem)}
+.robotics-age{margin:0 0 .5rem;color:#771333;font-weight:750;font-size:.86rem}
+.robotics-kit h3{font-size:clamp(1.35rem,3vw,2rem)}
+.robotics-exercise{background:#f6f1e9;border-left:3px solid #efb952;padding:.75rem 1rem;margin-bottom:0}
+.robotics-source{font-size:.86rem;color:#465165}
+.robotics-faq{max-width:780px;margin-top:clamp(2rem,5vw,4rem)}
+.robotics-faq details{background:white;border:1px solid #e8ded1;border-radius:12px;margin-top:.65rem;padding:.85rem 1rem}
+.robotics-faq summary{cursor:pointer;font-weight:700}
+.robotics-faq p{margin:.55rem 0 0}
+@media(max-width:650px){.robotics-kits{grid-template-columns:1fr}}
 @media(max-width:700px){.detail-split{grid-template-columns:1fr}.detail-final{align-items:flex-start;flex-direction:column}.detail-nav nav{gap:.55rem}.detail-nav a{font-size:.78rem}}

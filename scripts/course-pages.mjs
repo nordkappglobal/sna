@@ -1,12 +1,8 @@
 import { courses, coursePath } from "../courses.mjs";
+import { renderRoboticsContent } from "./robotics-content.mjs";
 
 const site = "https://snamarianapolis.nvhthanhthieunhidongnai.com";
 const lessons = {
-  robotics: [
-    ["LEGO WeDo và AIKIRO · 4–8 tuổi", "Ghép mô hình, sắp xếp các khối lệnh hoặc dùng bút và thẻ mã để điều khiển robot.", "LEGO WeDo and AIKIRO · Ages 4–8", "Build a model and guide the robot with coding blocks or a coding pen and cards."],
-    ["Robo Kit · 9–14 tuổi", "Lắp động cơ và cảm biến, dùng Rogic để thử các lệnh tuần tự, điều kiện và vòng lặp.", "Robo Kit · Ages 9–14", "Assemble motors and sensors, then use Rogic to try sequences, conditions and loops."],
-    ["AI Robo Kit · Từ 15 tuổi", "Dành cho học sinh đã có nền tảng. Các em thử điều khiển robot bằng Python hoặc khám phá nhận dạng hình ảnh.", "AI Robo Kit · Ages 15+", "For students with prior experience. Explore controlling robots with Python or try image recognition."]
-  ],
   football: [
     ["Làm quen với bóng", "Tập dẫn, dừng và sút bóng ở cự ly phù hợp.", "Build ball control", "Practise dribbling, stopping and shooting at a manageable distance."],
     ["Phối hợp với đồng đội", "Tập chuyền bóng, di chuyển hỗ trợ và áp dụng luật qua trận đấu nhỏ.", "Play as a team", "Practise passing, moving into space and applying the rules in small-sided games."]
@@ -58,7 +54,7 @@ export function renderCoursePage(course, lang) {
 <link rel="alternate" hreflang="en" href="${site + coursePath(course.id, "en")}">
 <meta property="og:title" content="${title}"><meta property="og:description" content="${outcome}">
 <meta property="og:url" content="${site + path}"><meta property="og:image" content="${site + course.image}">
-<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/course-page.css">
+<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/course-page.css?v=20261211b">
 </head>
 <body class="detail-page">
 <header class="detail-nav"><div class="detail-shell">
@@ -80,9 +76,9 @@ export function renderCoursePage(course, lang) {
       <div><span>${t("Thời lượng khóa", "Course duration")}</span><strong>${t(course.durationVi, course.durationEn)}</strong></div>
       <div><span>${t("Học phí khóa học", "Course tuition")}</span><strong>${course.price ? course.price + t(" / buổi", " / session") : t("Tư vấn xác nhận", "Confirm with our team")}</strong></div>
     </div>
-    <h2>${course.id === "robotics" ? t("Lộ trình Robotics STEM", "STEM Robotics pathways") : t("Con sẽ học gì?", "What will students learn?")}</h2>
-    ${course.id === "robotics" ? `<p>${t("Độ tuổi dưới đây là khuyến nghị theo catalogue Tech Focused Academy. Đội tư vấn sẽ xác nhận lộ trình và lớp phù hợp với con.", "These ages are recommendations from the Tech Focused Academy catalogue. Our team will help confirm a suitable pathway and class.")}</p>` : ""}
-    <div class="detail-lessons">${lessons[course.id].map(([titleVi, descVi, titleEn, descEn]) => `<article><h3>${t(titleVi, titleEn)}</h3><p>${t(descVi, descEn)}</p></article>`).join("")}</div>
+    ${course.id === "robotics" ? renderRoboticsContent(lang, t) : `
+      <h2>${t("Con sẽ học gì?", "What will students learn?")}</h2>
+      <div class="detail-lessons">${lessons[course.id].map(([titleVi, descVi, titleEn, descEn]) => `<article><h3>${t(titleVi, titleEn)}</h3><p>${t(descVi, descEn)}</p></article>`).join("")}</div>`}
   </section>
   <section class="detail-shell detail-final"><div><h2>${action}</h2><p>${note}</p></div><a class="detail-cta" href="${register}">${action} <span aria-hidden="true">→</span></a></section>
 </main>
