@@ -27,10 +27,18 @@
           </div>
           <div class="form-group">
             <label for="admin-password">Mật khẩu</label>
-            <input type="password" id="admin-password" placeholder="••••••••" required>
+            <input type="password" id="admin-password" autocomplete="current-password" maxlength="128" required>
+          </div>
+          <div id="reset-fields" hidden>
+            <button type="button" id="send-code" class="btn btn-block">Gửi mã đặt lại qua email</button>
+            <div class="form-group">
+              <label for="admin-code">Mã xác nhận (mật khẩu mới ít nhất 12 ký tự)</label>
+              <input type="text" id="admin-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6">
+            </div>
           </div>
           <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
         </form>
+        <button type="button" id="reset-toggle" class="btn btn-block">Đặt hoặc quên mật khẩu</button>
         <div id="login-message" class="alert hidden"></div>
       </div>
     </div>
@@ -104,6 +112,7 @@
             <option value="vovinam">Vovinam</option>
             <option value="taekwondo">Taekwondo</option>
             <option value="karate">Karate</option>
+            <option value="robotics">Robotics STEM</option>
             <option value="drums">Trống hội</option>
             <option value="zither">Đàn tranh</option>
           </select>

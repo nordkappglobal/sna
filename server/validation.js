@@ -1,7 +1,8 @@
 const { randomBytes } = require("node:crypto");
 const { z } = require("zod");
 
-const ACTIVITIES = ["football", "basketball", "dance", "vovinam", "taekwondo", "karate", "drums", "zither"];
+const ACTIVE_ACTIVITIES = ["robotics", "football", "basketball", "dance", "vovinam", "taekwondo", "karate"];
+const ACTIVITIES = [...ACTIVE_ACTIVITIES, "drums", "zither"];
 const TIME_SLOTS = ["weekday", "weekend", "flexible"];
 const STATUSES = ["new", "contacted", "consulting", "qualified", "enrolled", "paid", "not_interested", "unreachable"];
 const PROGRAMS = ["SBS", "SMINT"];
@@ -14,8 +15,8 @@ const leadInputSchema = z.object({
   studentName: cleanText(120),
   program: z.enum(PROGRAMS),
   grade: cleanText(30),
-  activities: z.array(z.enum(ACTIVITIES)).length(1),
-  timeSlots: z.array(z.enum(TIME_SLOTS)).min(1).max(TIME_SLOTS.length),
+  activities: z.array(z.enum(ACTIVE_ACTIVITIES)).length(1),
+  timeSlots: z.array(z.enum(TIME_SLOTS)).min(1).max(TIME_SLOTS.length).optional(),
   consent: z.literal(true),
   locale: z.enum(["vi", "en"]).default("vi")
 }).strict();
@@ -25,7 +26,7 @@ const adminPatchSchema = z.object({
   phone_raw: z.string().trim().min(9).max(18).optional(),
   student_name: cleanText(120).optional(),
   grade: cleanText(60).optional(),
-  activities: z.array(z.enum(ACTIVITIES)).length(1).optional(),
+  activities: z.array(z.enum(ACTIVITIES)).min(1).max(ACTIVITIES.length).optional(),
   time_slots: z.array(z.enum(TIME_SLOTS)).min(1).max(TIME_SLOTS.length).optional(),
   status: z.enum(STATUSES).optional(),
   notes: z.string().trim().max(5000).optional(),
@@ -53,7 +54,7 @@ function normalizeLeadInput(input) {
     // integrations receive the new information without a database migration.
     grade: `Khối ${parsed.program} · ${parsed.grade.replace(/\s+/g, " ")}`,
     activities: [...new Set(parsed.activities)].sort(),
-    time_slots: [...new Set(parsed.timeSlots)].sort(),
+    time_slots: [...new Set(parsed.timeSlots ?? ["flexible"])].sort(),
     locale: parsed.locale
   };
 }

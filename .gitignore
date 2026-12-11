@@ -11,3 +11,7 @@ supabase/.temp/
 create-admin.js
 assign-admin.js
 vite.config.js
+.neon
+
+.vercel
+.env*

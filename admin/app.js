@@ -1,7 +1,14 @@
 // @ts-check
-import { createClient } from '@supabase/supabase-js';
-
-let sb = null;
+async function authRequest(action, body) {
+  const response = await fetch('/api/admin/session?action=' + encodeURIComponent(action), {
+    method: body === undefined ? 'GET' : 'POST',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  if (!response.ok) throw new Error('auth_request_failed');
+  return response.json();
+}
 
 // State
 let session = null;
@@ -39,39 +46,16 @@ const pageInfo = document.getElementById('page-info');
 
 // Init
 async function init() {
-  try {
-    const configResponse = await fetch('/api/admin/config', { cache: 'no-store' });
-    const config = await configResponse.json();
-    if (!configResponse.ok || !config.url || !config.publishableKey) {
-      throw new Error(config.error || 'supabase_auth_not_configured');
-    }
-    sb = createClient(config.url, config.publishableKey);
-  } catch (error) {
-    showLogin();
-    loginMessage.textContent = 'Hệ thống đăng nhập đang thiếu cấu hình. Vui lòng liên hệ quản trị viên.';
-    loginMessage.className = 'alert alert-error';
-    console.error('Admin auth configuration error:', error);
-    return;
-  }
-
-  const { data } = await sb.auth.getSession();
-  if (data.session) {
-    session = data.session;
-    showDashboard();
-  } else {
-    // Check hash for magic link redirect
-    sb.auth.onAuthStateChange((event, newSession) => {
-      if (event === 'SIGNED_IN') {
-        session = newSession;
-        showDashboard();
-      } else if (event === 'SIGNED_OUT') {
-        session = null;
-        showLogin();
-      }
-    });
-    showLogin();
-  }
   setupListeners();
+  try {
+    const data = await authRequest('get-session');
+    if (data?.user) {
+      session = data;
+      showDashboard();
+    }
+  } catch {
+    showLogin();
+  }
 }
 
 function showLogin() {
@@ -87,31 +71,85 @@ function showDashboard() {
 }
 
 function setupListeners() {
-  loginForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = document.getElementById('admin-email').value;
-    const password = document.getElementById('admin-password').value;
+  const emailField = document.getElementById('admin-email');
+  const codeField = document.getElementById('admin-code');
+  const sendCode = document.getElementById('send-code');
+  const passwordField = document.getElementById('admin-password');
+  const resetFields = document.getElementById('reset-fields');
+  const toggle = document.getElementById('reset-toggle');
+  const submit = loginForm.querySelector('[type=submit]');
+  let resetting = false;
 
-    loginMessage.textContent = 'Đang đăng nhập...';
-    loginMessage.className = 'alert alert-info';
+  function showReset(enabled) {
+    resetting = enabled;
+    codeField.required = enabled;
+    resetFields.hidden = !enabled;
+    passwordField.minLength = enabled ? 12 : 1;
+    passwordField.autocomplete = enabled ? 'new-password' : 'current-password';
+    passwordField.value = '';
+    codeField.value = '';
+    submit.textContent = enabled ? 'Đặt mật khẩu' : 'Đăng nhập';
+    toggle.textContent = enabled ? 'Quay lại đăng nhập' : 'Đặt hoặc quên mật khẩu';
+  }
 
-    const { error } = await sb.auth.signInWithPassword({
-      email,
-      password
-    });
+  toggle.addEventListener('click', () => {
+    showReset(!resetting);
+    loginMessage.className = 'alert hidden';
+  });
 
-    if (error) {
-      loginMessage.textContent = error.message;
-      loginMessage.className = 'alert alert-error';
-    } else {
-      loginMessage.textContent = 'Đăng nhập thành công!';
-      loginMessage.className = 'alert alert-info';
+  function notify(message, type = 'info') {
+    loginMessage.textContent = message;
+    loginMessage.className = 'alert alert-' + type;
+  }
+
+  sendCode.addEventListener('click', async () => {
+    if (!emailField.reportValidity()) return;
+    sendCode.disabled = true;
+    try {
+      const response = await fetch('/api/admin/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailField.value.trim() })
+      });
+      if (!response.ok) throw new Error('send_failed');
+      notify('Nếu email có quyền quản trị, mã đặt lại mật khẩu sẽ được gửi vào hộp thư.');
+      codeField.focus();
+    } catch {
+      notify('Chưa thể gửi mã. Vui lòng thử lại sau.', 'error');
+    } finally {
+      setTimeout(() => { sendCode.disabled = false; }, 30000);
     }
   });
 
-  btnLogout.addEventListener('click', async () => {
-    await sb.auth.signOut();
+  loginForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    notify('Đang đăng nhập…');
+    try {
+      const email = emailField.value.trim().toLowerCase();
+      const password = passwordField.value;
+      if (resetting) {
+        await authRequest('email-otp/reset-password', { email, password, otp: codeField.value.trim() });
+        showReset(false);
+        notify('Đã đặt mật khẩu. Anh/chị có thể đăng nhập ngay.');
+        passwordField.focus();
+        return;
+      }
+      await authRequest('sign-in/email', { email, password });
+      const data = await authRequest('get-session');
+      if (!data?.user) throw new Error('no_session');
+      session = data;
+      passwordField.value = '';
+      loginMessage.className = 'alert hidden';
+      showDashboard();
+    } catch {
+      notify(resetting ? 'Chưa đặt được mật khẩu. Kiểm tra mã email hoặc yêu cầu mã mới.' : 'Email hoặc mật khẩu không đúng. Nếu chưa đặt mật khẩu trên hệ thống mới, hãy chọn Đặt hoặc quên mật khẩu.', 'error');
+    } finally {
+      submit.disabled = false;
+    }
   });
+
+  btnLogout.addEventListener('click', signOut);
 
   btnRefresh.addEventListener('click', () => loadLeads(1));
   filterStatus.addEventListener('change', () => loadLeads(1));
@@ -136,10 +174,25 @@ function setupListeners() {
   });
 }
 
+async function signOut() {
+  session = null;
+  currentLeads = [];
+  adminsList = [];
+  totalCount = 0;
+  tbody.replaceChildren();
+  mobileList.replaceChildren();
+  showLogin();
+  try {
+    await authRequest('sign-out', {});
+  } catch {
+    loginMessage.textContent = 'Chưa thể kết thúc phiên trên máy chủ. Vui lòng tải lại trang và thử đăng xuất lại.';
+    loginMessage.className = 'alert alert-error';
+  }
+}
+
 async function fetchAPI(endpoint, options = {}) {
   const url = `/api/admin/leads${endpoint === '/' ? '' : endpoint}`;
   const headers = {
-    'Authorization': `Bearer ${session.access_token}`,
     'Content-Type': 'application/json',
     ...(options.headers || {})
   };
@@ -150,16 +203,16 @@ async function fetchAPI(endpoint, options = {}) {
     throw new Error('Network error: ' + e.message);
   }
   const text = await res.text();
-  let data = {};
+  let result = {};
   try {
-    if (text) data = JSON.parse(text);
+    if (text) result = JSON.parse(text);
   } catch (e) {
     throw new Error(`Parse error. Status: ${res.status}. Body: ${text.slice(0,100)}`);
   }
   if (!res.ok) {
-    throw new Error(data.error || `HTTP ${res.status} error: ${text.slice(0, 100)}`);
+    throw new Error(result.error || `HTTP ${res.status} error: ${text.slice(0, 100)}`);
   }
-  return data;
+  return result;
 }
 
 async function loadLeads(page = 1) {
@@ -189,8 +242,11 @@ async function loadLeads(page = 1) {
   } catch (err) {
     console.error(err);
     if (err.message === 'unauthorized' || err.message === 'forbidden') {
-      alert('Bạn không có quyền truy cập hoặc phiên đăng nhập đã hết hạn.');
-      sb.auth.signOut();
+      await signOut();
+      loginMessage.textContent = err.message === 'forbidden'
+        ? 'Email này chưa được cấp quyền quản trị SNA.'
+        : 'Không xác thực được phiên đăng nhập. Vui lòng đăng nhập lại.';
+      loginMessage.className = 'alert alert-error';
     }
   } finally {
     loadingIndicator.classList.add('hidden');
@@ -422,6 +478,7 @@ function activityName(act) {
     'vovinam': 'Vovinam',
     'taekwondo': 'Taekwondo',
     'karate': 'Karate',
+    'robotics': 'Robotics STEM',
     'drums': 'Trống hội',
     'zither': 'Đàn tranh'
   };

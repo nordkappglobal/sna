@@ -510,3 +510,11 @@ legend small { color: var(--muted); font-weight: 500; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+.stem-feature{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:clamp(1.25rem,5vw,4rem);padding-block:clamp(2rem,5vw,4rem)}
+.stem-feature img{display:block;width:100%;height:auto;border-radius:20px}
+.stem-feature h2{font-size:clamp(1.8rem,4vw,3rem);line-height:1.1;margin:.4em 0}
+.stem-feature p{max-width:48ch;margin:0 0 1.2rem}
+.course-detail-link{color:#780129;border:1px solid #780129;min-height:auto;padding:.6rem .85rem;font-size:.9rem}
+.course-price{flex-wrap:wrap;gap:.65rem}
+@media(max-width:700px){.stem-feature{grid-template-columns:1fr}}

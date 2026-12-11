@@ -1,69 +1,69 @@
+const { database } = require("./db");
 const { isGoogleConfigured, syncLeadToSheet } = require("./google-sheet");
 const { isEmailConfigured, configuredRecipients, sendLeadEmail } = require("./email");
 
-async function createJob(supabase, leadId, channel, action) {
-  const { data, error } = await supabase.from("integration_jobs").insert({
-    lead_id: leadId,
-    channel,
-    action,
-    status: "pending",
-    attempts: 0
-  }).select("id").single();
-  if (error) throw error;
-  return data.id;
+async function createJob(leadId, channel, action) {
+  const { rows: [job] } = await database().query(
+    "INSERT INTO sna.integration_jobs (lead_id,channel,action) VALUES ($1,$2,$3) RETURNING id",
+    [leadId, channel, action]
+  );
+  return job.id;
 }
 
-async function finishJob(supabase, jobId, status, error = null) {
-  await supabase.from("integration_jobs").update({
-    status,
-    attempts: 1,
-    last_error: error ? String(error).slice(0, 1000) : null
-  }).eq("id", jobId);
+async function finishJob(jobId, status, error = null) {
+  await database().query(
+    "UPDATE sna.integration_jobs SET status=$2, attempts=1, last_error=$3 WHERE id=$1",
+    [jobId, status, error ? String(error).slice(0, 1000) : null]
+  );
 }
 
-async function runSheetSync(supabase, lead, action = "update") {
-  const jobId = await createJob(supabase, lead.id, "google_sheet", action);
+async function updateLeadSync(leadId, fields) {
+  const entries = Object.entries(fields);
+  await database().query(
+    "UPDATE sna.leads SET " + entries.map(([key], index) => key + "=$" + (index + 2)).join(", ") + " WHERE id=$1",
+    [leadId, ...entries.map(([, value]) => value)]
+  );
+}
+
+async function runSheetSync(lead, action = "update") {
+  const jobId = await createJob(lead.id, "google_sheet", action);
   if (!isGoogleConfigured()) {
-    await finishJob(supabase, jobId, "failed", "google_sheet_not_configured");
-    await supabase.from("leads").update({ sheet_sync_status: "skipped", sheet_sync_error: "google_sheet_not_configured" }).eq("id", lead.id);
+    await finishJob(jobId, "failed", "google_sheet_not_configured");
+    await updateLeadSync(lead.id, { sheet_sync_status: "skipped", sheet_sync_error: "google_sheet_not_configured" });
     return { ok: false, skipped: true };
   }
   try {
     const result = await syncLeadToSheet(lead);
-    await finishJob(supabase, jobId, "success");
-    await supabase.from("leads").update({ sheet_sync_status: "success", sheet_synced_at: new Date().toISOString(), sheet_sync_error: null }).eq("id", lead.id);
+    await finishJob(jobId, "success");
+    await updateLeadSync(lead.id, { sheet_sync_status: "success", sheet_synced_at: new Date().toISOString(), sheet_sync_error: null });
     return { ok: true, result };
   } catch (error) {
-    await finishJob(supabase, jobId, "failed", error.message);
-    await supabase.from("leads").update({ sheet_sync_status: "failed", sheet_sync_error: String(error.message).slice(0, 1000) }).eq("id", lead.id);
+    await finishJob(jobId, "failed", error.message);
+    await updateLeadSync(lead.id, { sheet_sync_status: "failed", sheet_sync_error: String(error.message).slice(0, 1000) });
     return { ok: false, error: error.message };
   }
 }
 
-async function runEmailSend(supabase, lead, action = "create") {
-  const jobId = await createJob(supabase, lead.id, "email", action);
+async function runEmailSend(lead, action = "create") {
+  const jobId = await createJob(lead.id, "email", action);
   if (!isEmailConfigured()) {
-    await finishJob(supabase, jobId, "failed", "email_not_configured");
-    await supabase.from("leads").update({ email_status: "failed", email_error: "email_not_configured" }).eq("id", lead.id);
+    await finishJob(jobId, "failed", "email_not_configured");
+    await updateLeadSync(lead.id, { email_status: "failed", email_error: "email_not_configured" });
     return { ok: false, skipped: true };
   }
   try {
     let recipients = configuredRecipients();
     if (!recipients.length) {
-      const { data: admins, error: adminError } = await supabase
-        .from("admin_users")
-        .select("email")
-        .eq("active", true);
-      if (adminError) throw adminError;
+      const { rows: admins } = await database().query("SELECT email FROM sna.admin_users WHERE active");
       recipients = (admins || []).map((admin) => admin.email).filter(Boolean);
     }
     const result = await sendLeadEmail(lead, recipients);
-    await finishJob(supabase, jobId, "success");
-    await supabase.from("leads").update({ email_status: "success", email_sent_at: new Date().toISOString(), email_error: null }).eq("id", lead.id);
+    await finishJob(jobId, "success");
+    await updateLeadSync(lead.id, { email_status: "success", email_sent_at: new Date().toISOString(), email_error: null });
     return { ok: true, result };
   } catch (error) {
-    await finishJob(supabase, jobId, "failed", error.message);
-    await supabase.from("leads").update({ email_status: "failed", email_error: String(error.message).slice(0, 1000) }).eq("id", lead.id);
+    await finishJob(jobId, "failed", error.message);
+    await updateLeadSync(lead.id, { email_status: "failed", email_error: String(error.message).slice(0, 1000) });
     return { ok: false, error: error.message };
   }
 }

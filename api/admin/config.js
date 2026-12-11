@@ -1,20 +1,13 @@
-const { sendJson } = require('../../server/http');
+const { sendJson } = require("../../server/http");
+const { authBaseUrl } = require("../../server/db");
 
-// These are public browser credentials (not the server secret). Keeping a
-// fallback here prevents the admin login from breaking when Vercel's build
-// environment is missing the VITE_ variables.
-const DEFAULT_SUPABASE_URL = 'https://ujhrgmznrzucemtoshci.supabase.co';
-const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_WOHfw88_vtIG1rrxq-uKQw_G_zVl4f5';
-
-module.exports = async function handler(_request, response) {
-  const url = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || DEFAULT_SUPABASE_URL;
-  const publishableKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY
-    || process.env.SUPABASE_PUBLISHABLE_KEY
-    || DEFAULT_SUPABASE_PUBLISHABLE_KEY;
-
-  if (!url || !publishableKey) {
-    return sendJson(response, 503, { ok: false, error: 'supabase_auth_not_configured' });
+module.exports = async function handler(request, response) {
+  if (request.method !== "GET") {
+    response.setHeader("Allow", "GET");
+    return sendJson(response, 405, { ok: false, error: "method_not_allowed" });
   }
-
-  return sendJson(response, 200, { ok: true, url, publishableKey });
+  if (!process.env.NEON_AUTH_BASE_URL) {
+    return sendJson(response, 503, { ok: false, error: "auth_not_configured" });
+  }
+  return sendJson(response, 200, { ok: true, url: authBaseUrl() });
 };

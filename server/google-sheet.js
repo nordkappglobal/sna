@@ -16,7 +16,7 @@ function isGoogleConfigured() {
 }
 
 function safeCell(value) {
-  const text = value == null ? "" : String(value);
+  const text = value instanceof Date ? value.toISOString() : value == null ? "" : String(value);
   return /^[=+\-@]/.test(text) ? `'${text}` : text;
 }
 
@@ -30,7 +30,7 @@ function leadRow(lead) {
     lead.phone_raw,
     lead.student_name,
     lead.grade,
-    (lead.activities || []).join(", "),
+    (lead.activities || []).map(activity => activity === "robotics" ? "Robotics STEM" : activity).join(", "),
     (lead.time_slots || []).join(", "),
     lead.locale,
     STATUS_LABELS[lead.status] || lead.status,

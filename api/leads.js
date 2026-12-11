@@ -1,4 +1,4 @@
-const { createServerClient } = require("../server/supabase");
+const { transaction } = require("../server/db");
 const { normalizeLeadInput, createReference } = require("../server/validation");
 const { parseBody, sendJson, errorCode } = require("../server/http");
 const { runSheetSync, runEmailSend } = require("../server/integrations");
@@ -20,48 +20,41 @@ module.exports = async function handler(request, response) {
 
   try {
     const input = normalizeLeadInput(parseBody(request));
-    const supabase = createServerClient();
-    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-    const { data: duplicate, error: duplicateError } = await supabase
-      .from("leads")
-      .select("id,reference")
-      .eq("phone_normalized", input.phone_normalized)
-      .eq("student_name", input.student_name)
-      .contains("activities", input.activities)
-      .gte("created_at", tenMinutesAgo)
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (duplicateError) throw duplicateError;
-    if (duplicate) return sendJson(response, 200, { ok: true, duplicate: true, reference: duplicate.reference });
-
-    let lead;
-    for (let attempt = 0; attempt < 3 && !lead; attempt += 1) {
-      const record = {
-        ...input,
-        reference: createReference(),
-        source: "SNA",
-        campaign: "sna_after_school_2026",
-        consent_at: new Date().toISOString(),
-        sheet_sync_status: "pending",
-        email_status: "pending"
-      };
-      const { data, error } = await supabase.from("leads").insert(record).select("*").single();
-      if (error?.code === "23505") continue;
-      if (error) throw error;
-      lead = data;
-    }
-    if (!lead) throw new Error("reference_generation_failed");
-
-    await supabase.from("lead_events").insert({ lead_id: lead.id, event_type: "created", changes: { source: "SNA" } });
-    const integrations = runSheetSync(supabase, lead, "create")
+    const result = await transaction(async (db) => {
+      await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [input.phone_normalized]);
+      const { rows: [duplicate] } = await db.query(
+        `SELECT reference FROM sna.leads
+          WHERE phone_normalized = $1 AND student_name = $2 AND activities @> $3::text[]
+            AND created_at >= now() - interval '10 minutes' AND deleted_at IS NULL
+          ORDER BY created_at DESC LIMIT 1`,
+        [input.phone_normalized, input.student_name, input.activities]
+      );
+      if (duplicate) return { duplicate };
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const { rows: [lead] } = await db.query(
+          `INSERT INTO sna.leads
+             (reference, parent_name, phone_raw, phone_normalized, student_name, grade, activities, time_slots, locale, consent_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,now())
+           ON CONFLICT (reference) DO NOTHING RETURNING *`,
+          [createReference(), input.parent_name, input.phone_raw, input.phone_normalized,
+            input.student_name, input.grade, input.activities, input.time_slots, input.locale]
+        );
+        if (lead) {
+          await db.query("INSERT INTO sna.lead_events (lead_id,event_type,changes) VALUES ($1,'created',$2)", [lead.id, { source: "SNA" }]);
+          return { lead };
+        }
+      }
+      throw new Error("reference_generation_failed");
+    });
+    if (result.duplicate) return sendJson(response, 200, { ok: true, duplicate: true, reference: result.duplicate.reference });
+    const { lead } = result;
+    const integrations = runSheetSync(lead, "create")
       .then(async (sheetResult) => {
         if (!sheetResult.ok) {
           console.error(`[lead:${lead.reference}] google_sheet_integration_failed`, sheetResult.error || "sheet_sync_failed");
           return { sheet: sheetResult, email: { ok: false, skipped: true, reason: "sheet_sync_required" } };
         }
-        const emailResult = await runEmailSend(supabase, lead, "create");
+        const emailResult = await runEmailSend(lead, "create");
         if (!emailResult.ok) {
           console.error(`[lead:${lead.reference}] email_integration_failed`, emailResult.error || "email_send_failed");
         }
@@ -79,6 +72,6 @@ module.exports = async function handler(request, response) {
   } catch (error) {
     const code = errorCode(error);
     const status = error.statusCode || (code === "validation_failed" ? 400 : 500);
-    return sendJson(response, status, { ok: false, error: code });
+    return sendJson(response, status, { ok: false, error: status === 500 ? "internal_error" : code });
   }
 };

@@ -1,5 +1,5 @@
 const crypto = require("node:crypto");
-const { createServerClient } = require("../server/supabase");
+const { database } = require("../server/db");
 const { sendJson } = require("../server/http");
 
 function safeEqual(left, right) {
@@ -24,18 +24,16 @@ module.exports = async function handler(request, response) {
   }
 
   try {
-    const supabase = createServerClient();
-    const { error } = await supabase.from("leads").select("id").limit(1);
-    if (error) throw error;
+    await database().query("SELECT id FROM sna.leads LIMIT 1");
 
     return sendJson(response, 200, {
       ok: true,
-      service: "supabase",
+      service: "neon",
       checkedAt: new Date().toISOString()
     });
   } catch (error) {
-    console.error("supabase_healthcheck_failed", error);
-    return sendJson(response, 503, { ok: false, error: "supabase_unavailable" });
+    console.error("neon_healthcheck_failed", error.code || error.name);
+    return sendJson(response, 503, { ok: false, error: "neon_unavailable" });
   }
 };
 

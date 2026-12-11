@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { defineConfig } from "vite";
+import { findCoursePage, renderCoursePage } from "./scripts/course-pages.mjs";
 
 const require = createRequire(import.meta.url);
 
@@ -11,6 +12,12 @@ export default defineConfig({
     {
       name: "vercel-api-dev-server",
       configureServer(server) {
+        server.middlewares.use((request, response, next) => {
+          const page = findCoursePage(new URL(request.url, "http://localhost").pathname);
+          if (!page) return next();
+          response.setHeader("Content-Type", "text/html; charset=utf-8");
+          response.end(renderCoursePage(page.course, page.lang));
+        });
         server.middlewares.use("/api", (request, response, next) => {
           const urlPath = request.url.split("?")[0];
           let filePath = join(process.cwd(), "api", urlPath);

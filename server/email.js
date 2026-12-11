@@ -26,12 +26,12 @@ function emailContent(lead) {
   const rows = [
     ["Mã lead", lead.reference],
     ["Nguồn", "SNA"],
-    ["Thời gian", lead.created_at],
+    ["Thời gian", lead.created_at instanceof Date ? lead.created_at.toISOString() : lead.created_at],
     ["Phụ huynh", lead.parent_name],
     ["Điện thoại", lead.phone_raw],
     ["Học sinh", lead.student_name],
     ["Chương trình / Lớp", lead.grade],
-    ["Bộ môn", (lead.activities || []).join(", ")],
+    ["Bộ môn", (lead.activities || []).map(activity => activity === "robotics" ? "Robotics STEM" : activity).join(", ")],
     ["Khung giờ", (lead.time_slots || []).join(", ")]
   ];
   const htmlRows = rows.map(([label, value]) => `<tr><th style="padding:8px 12px;text-align:left;background:#f7f3f4">${escapeHtml(label)}</th><td style="padding:8px 12px">${escapeHtml(value)}</td></tr>`).join("");
